@@ -1,0 +1,66 @@
+local ID,VOL,SPD="rbxassetid://82968653570207",0.75,0.1
+local P,SS,RS,CG=game:GetService("Players"),game:GetService("SoundService"),game:GetService("RunService"),game:GetService("CoreGui")
+local plr=P.LocalPlayer
+local gm=workspace:WaitForChild("Music",10)
+if not gm then return end
+
+local ui=(gethui and gethui()) or plr:FindFirstChildOfClass("PlayerGui") or CG
+if ui:FindFirstChild("BearLM") then ui.BearLM:Destroy() end
+if SS:FindFirstChild("DeltaLM") then SS.DeltaLM:Destroy() end
+
+local sg=Instance.new("ScreenGui",ui)
+sg.Name="BearLM"
+sg.ResetOnSpawn=false
+
+local fr=Instance.new("Frame",sg)
+fr.Size=UDim2.new(0,200,0,75)
+fr.Position=UDim2.new(0.5,-100,0.15,0)
+fr.BackgroundColor3=Color3.fromRGB(28,28,34)
+fr.BorderSizePixel=0
+fr.Active=true
+fr.Draggable=true
+fr.ClipsDescendants=true
+Instance.new("UICorner",fr).CornerRadius=UDim.new(0,8)
+
+local tl=Instance.new("TextLabel",fr)
+tl.Size=UDim2.new(1,-56,0,28)
+tl.Position=UDim2.new(0,10,0,0)
+tl.BackgroundTransparency=1
+tl.Text="Lobby Music"
+tl.TextColor3=Color3.new(1,1,1)
+tl.Font=Enum.Font.GothamBold
+tl.TextSize=13
+tl.TextXAlignment=Enum.TextXAlignment.Left
+
+local mb=Instance.new("TextButton",fr)
+mb.Size=UDim2.new(0,24,0,24)
+mb.Position=UDim2.new(1,-50,0,2)
+mb.BackgroundTransparency=1
+mb.Text="-"
+mb.TextColor3=Color3.fromRGB(200,200,210)
+mb.Font=Enum.Font.GothamBold
+mb.TextSize=16
+
+local cb=Instance.new("TextButton",fr)
+cb.Size=UDim2.new(0,24,0,24)
+cb.Position=UDim2.new(1,-26,0,2)
+cb.BackgroundTransparency=1
+cb.Text="X"
+cb.TextColor3=Color3.fromRGB(200,80,80)
+cb.Font=Enum.Font.GothamBold
+cb.TextSize=13
+
+local tb=Instance.new("TextButton",fr)
+tb.Size=UDim2.new(1,-20,0,34)
+tb.Position=UDim2.new(0,10,0,32)
+tb.BackgroundColor3=Color3.fromRGB(65,165,95)
+tb.Text="Enabled"
+tb.TextColor3=Color3.new(1,1,1)
+tb.Font=Enum.Font.GothamBold
+tb.TextSize=13
+Instance.new("UICorner",tb).CornerRadius=UDim.new(0,6)
+
+local min=false
+mb.MouseButton1Click:Connect(function()
+	min=not min
+	fr.Size=min and UDim2.new(0,200,0,28) or UDim2.new(0,200,0,75
