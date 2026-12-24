@@ -1,4 +1,4 @@
-local ID,VOL,SPD="rbxassetid://82968653570207",0.75,0.1
+local ID,VOL,SPD="rbxassetid://82968653570207",0.5,0.1
 local P,SS,RS,CG=game:GetService("Players"),game:GetService("SoundService"),game:GetService("RunService"),game:GetService("CoreGui")
 local plr=P.LocalPlayer
 local gm=workspace:WaitForChild("Music",10)
