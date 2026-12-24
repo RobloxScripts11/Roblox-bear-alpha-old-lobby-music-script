@@ -64,3 +64,73 @@ local min=false
 mb.MouseButton1Click:Connect(function()
 	min=not min
 	fr.Size=min and UDim2.new(0,200,0,28) or UDim2.new(0,200,0,75
+)
+	mb.Text=min and "+" or "-"
+end)
+
+local cm=Instance.new("Sound",SS)
+cm.Name="DeltaLM"
+cm.SoundId=ID
+cm.Volume=VOL
+cm.PlaybackSpeed=SPD
+cm.Looped=true
+
+local lobbyIds,mapIds={},{}
+if gm.SoundId~="" then lobbyIds[gm.SoundId]=true end
+
+local char=plr.Character or plr.CharacterAdded:Wait()
+local center=char:WaitForChild("HumanoidRootPart").Position
+local defVol=gm.Volume>0 and gm.Volume or 0.5
+local on=true
+
+tb.MouseButton1Click:Connect(function()
+	on=not on
+	tb.Text=on and "Enabled" or "Disabled"
+	tb.BackgroundColor3=on and Color3.fromRGB(65,165,95) or Color3.fromRGB(175,65,65)
+	if not on then
+		cm:Stop()
+		if gm then gm.Volume=defVol end
+	end
+end)
+
+local function inLobby()
+	local r=plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	return r and (r.Position-center).Magnitude<=250 or false
+end
+
+local function check()
+	local id=gm.SoundId
+	if id=="" then return end
+	if not inLobby() then
+		mapIds[id]=true
+		lobbyIds[id]=nil
+	elseif not mapIds[id] then
+		lobbyIds[id]=true
+	end
+end
+
+gm:GetPropertyChangedSignal("SoundId"):Connect(check)
+
+local conn=RS.Heartbeat:Connect(function()
+	if not gm or not gm.Parent then return end
+	check()
+	local id=gm.SoundId
+	if on and lobbyIds[id] and not mapIds[id] then
+		if gm.Volume~=0 then
+			if gm.Volume>0 then defVol=gm.Volume end
+			gm.Volume=0
+		end
+		if not cm.Playing then cm:Play() end
+	else
+		if cm.Playing then cm:Stop() end
+		if gm.Volume==0 then gm.Volume=defVol end
+	end
+end)
+
+cb.MouseButton1Click:Connect(function()
+	on=false
+	conn:Disconnect()
+	cm:Destroy()
+	if gm then gm.Volume=defVol end
+	sg:Destroy()
+end)
