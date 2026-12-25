@@ -1,6 +1,6 @@
 local TRACKS = {
 	{id = "rbxassetid://82968653570207", vol = 0.5, spd = 0.1},
-	{id = "rbxassetid://128567794194658", vol = 2.5, spd = 0.081}
+	{id = "rbxassetid://3195446836", vol = 0.75, spd = 1}
 }
 
 local P,SS,RS,CG,TS=game:GetService("Players"),game:GetService("SoundService"),game:GetService("RunService"),game:GetService("CoreGui"),game:GetService("TweenService")
