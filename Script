@@ -1,6 +1,6 @@
 local TRACKS = {
 	{id = "rbxassetid://82968653570207", vol = 0.5, spd = 0.1},
-	{id = "rbxassetid://128567794194658", vol = 9.5, spd = 0.081}
+	{id = "rbxassetid://128567794194658", vol = 2.5, spd = 0.081}
 }
 
 local P,SS,RS,CG,TS=game:GetService("Players"),game:GetService("SoundService"),game:GetService("RunService"),game:GetService("CoreGui"),game:GetService("TweenService")
@@ -122,6 +122,7 @@ local center=char:WaitForChild("HumanoidRootPart").Position
 local defVol=gm.Volume>0 and gm.Volume or 0.5
 local on=true
 local wasInLobby=false
+local roundEndedOverride=false
 
 swBg.MouseButton1Click:Connect(function()
 	on=not on
@@ -144,24 +145,48 @@ local function inLobby()
 	return r and (r.Position-center).Magnitude<=250 or false
 end
 
+local function isVictoryScreenVisible()
+	local pg = plr:FindFirstChildOfClass("PlayerGui")
+	if not pg then return false end
+	for _, obj in ipairs(pg:GetDescendants()) do
+		if (obj:IsA("TextLabel") or obj:IsA("TextButton")) and obj.Visible then
+			local txt = string.lower(obj.Text)
+			if string.find(txt, "have won") or string.find(txt, "has won") or string.find(txt, "intermission") or string.find(txt, "vote") then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function check()
 	local id=gm.SoundId
 	if id=="" then return end
 	if not inLobby() then
 		mapIds[id]=true
 		lobbyIds[id]=nil
-	elseif not mapIds[id] then
-		lobbyIds[id]=true
+		roundEndedOverride=false
+	else
+		if isVictoryScreenVisible() then
+			roundEndedOverride=true
+		end
+		if not mapIds[id] then
+			lobbyIds[id]=true
+		end
 	end
 end
 
-gm:GetPropertyChangedSignal("SoundId"):Connect(check)
+gm:GetPropertyChangedSignal("SoundId"):Connect(function()
+	roundEndedOverride=false
+	check()
+end)
 
 local conn=RS.Heartbeat:Connect(function()
 	if not gm or not gm.Parent then return end
 	check()
 	local id=gm.SoundId
-	local active = on and lobbyIds[id] and not mapIds[id]
+	local isServerInLobby = roundEndedOverride or (lobbyIds[id] == true and not mapIds[id])
+	local active = on and isServerInLobby
 	if active then
 		if not wasInLobby then
 			pickRandomTrack()
