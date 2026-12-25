@@ -1,6 +1,7 @@
 local TRACKS = {
 	{id = "rbxassetid://82968653570207", vol = 0.5, spd = 0.1},
-	{id = "rbxassetid://3195446836", vol = 0.75, spd = 1}
+	{id = "rbxassetid://3195446836", vol = 0.75, spd = 1},
+	{id = "rbxassetid://125217560185512", vol = 0.75, spd = 1}
 }
 
 local P,SS,RS,CG,TS=game:GetService("Players"),game:GetService("SoundService"),game:GetService("RunService"),game:GetService("CoreGui"),game:GetService("TweenService")
@@ -93,10 +94,17 @@ mb.MouseButton1Click:Connect(function()
 end)
 
 local cm = nil
-local currentTrack = TRACKS[1]
+local currentTrack = nil
 
 local function pickRandomTrack()
-	currentTrack = TRACKS[math.random(1, #TRACKS)]
+	local nextTrack = TRACKS[math.random(1, #TRACKS)]
+	if #TRACKS > 1 then
+		while nextTrack == currentTrack do
+			nextTrack = TRACKS[math.random(1, #TRACKS)]
+		end
+	end
+	currentTrack = nextTrack
+
 	if cm then
 		cm:Stop()
 		cm:Destroy()
