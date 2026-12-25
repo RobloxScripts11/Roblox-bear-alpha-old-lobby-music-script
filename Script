@@ -3,91 +3,100 @@ local TRACKS = {
 	{id = "rbxassetid://128567794194658", vol = 9.5, spd = 0.081}
 }
 
-local P,SS,RS,CG=game:GetService("Players"),game:GetService("SoundService"),game:GetService("RunService"),game:GetService("CoreGui")
+local P,SS,RS,CG,TS=game:GetService("Players"),game:GetService("SoundService"),game:GetService("RunService"),game:GetService("CoreGui"),game:GetService("TweenService")
 local plr=P.LocalPlayer
 local gm=workspace:WaitForChild("Music",10)
 if not gm then return end
 
 local ui=(gethui and gethui()) or plr:FindFirstChildOfClass("PlayerGui") or CG
-if ui:FindFirstChild("BearLM") then ui.BearLM:Destroy() end
+if ui:FindFirstChild("BearRayfieldLM") then ui.BearRayfieldLM:Destroy() end
 if SS:FindFirstChild("DeltaLM") then SS.DeltaLM:Destroy() end
 
 local sg=Instance.new("ScreenGui",ui)
-sg.Name="BearLM"
+sg.Name="BearRayfieldLM"
 sg.ResetOnSpawn=false
 
 local fr=Instance.new("Frame",sg)
-fr.Size=UDim2.new(0,200,0,108)
-fr.Position=UDim2.new(0.5,-100,0.15,0)
-fr.BackgroundColor3=Color3.fromRGB(28,28,34)
+fr.Size=UDim2.new(0,220,0,42)
+fr.Position=UDim2.new(0.5,-110,0.06,0)
+fr.BackgroundColor3=Color3.fromRGB(22,23,28)
+fr.BackgroundTransparency=0.08
 fr.BorderSizePixel=0
 fr.Active=true
 fr.Draggable=true
 fr.ClipsDescendants=true
-Instance.new("UICorner",fr).CornerRadius=UDim.new(0,8)
+Instance.new("UICorner",fr).CornerRadius=UDim.new(0,10)
+
+local st=Instance.new("UIStroke",fr)
+st.Color=Color3.fromRGB(55,58,70)
+st.Thickness=1
+
+local dot=Instance.new("Frame",fr)
+dot.Size=UDim2.new(0,8,0,8)
+dot.Position=UDim2.new(0,12,0.5,-4)
+dot.BackgroundColor3=Color3.fromRGB(65,185,115)
+dot.BorderSizePixel=0
+Instance.new("UICorner",dot).CornerRadius=UDim.new(1,0)
 
 local tl=Instance.new("TextLabel",fr)
-tl.Size=UDim2.new(1,-56,0,28)
-tl.Position=UDim2.new(0,10,0,0)
+tl.Size=UDim2.new(0,95,1,0)
+tl.Position=UDim2.new(0,26,0,0)
 tl.BackgroundTransparency=1
 tl.Text="Lobby Music"
-tl.TextColor3=Color3.new(1,1,1)
-tl.Font=Enum.Font.GothamBold
-tl.TextSize=13
+tl.TextColor3=Color3.fromRGB(235,238,245)
+tl.Font=Enum.Font.GothamMedium
+tl.TextSize=12
 tl.TextXAlignment=Enum.TextXAlignment.Left
 
+local swBg=Instance.new("TextButton",fr)
+swBg.Size=UDim2.new(0,38,0,20)
+swBg.Position=UDim2.new(1,-92,0.5,-10)
+swBg.BackgroundColor3=Color3.fromRGB(58,150,245)
+swBg.Text=""
+swBg.AutoButtonColor=false
+Instance.new("UICorner",swBg).CornerRadius=UDim.new(1,0)
+
+local swKnob=Instance.new("Frame",swBg)
+swKnob.Size=UDim2.new(0,14,0,14)
+swKnob.Position=UDim2.new(1,-17,0.5,-7)
+swKnob.BackgroundColor3=Color3.fromRGB(255,255,255)
+swKnob.BorderSizePixel=0
+Instance.new("UICorner",swKnob).CornerRadius=UDim.new(1,0)
+
 local mb=Instance.new("TextButton",fr)
-mb.Size=UDim2.new(0,24,0,24)
-mb.Position=UDim2.new(1,-50,0,2)
-mb.BackgroundTransparency=1
+mb.Size=UDim2.new(0,20,0,20)
+mb.Position=UDim2.new(1,-46,0.5,-10)
+mb.BackgroundColor3=Color3.fromRGB(34,36,44)
 mb.Text="-"
-mb.TextColor3=Color3.fromRGB(200,200,210)
+mb.TextColor3=Color3.fromRGB(185,190,205)
 mb.Font=Enum.Font.GothamBold
-mb.TextSize=16
+mb.TextSize=14
+Instance.new("UICorner",mb).CornerRadius=UDim.new(0,6)
 
 local cb=Instance.new("TextButton",fr)
-cb.Size=UDim2.new(0,24,0,24)
-cb.Position=UDim2.new(1,-26,0,2)
-cb.BackgroundTransparency=1
-cb.Text="X"
-cb.TextColor3=Color3.fromRGB(200,80,80)
+cb.Size=UDim2.new(0,20,0,20)
+cb.Position=UDim2.new(1,-23,0.5,-10)
+cb.BackgroundColor3=Color3.fromRGB(34,36,44)
+cb.Text="×"
+cb.TextColor3=Color3.fromRGB(220,95,95)
 cb.Font=Enum.Font.GothamBold
-cb.TextSize=13
-
-local tb=Instance.new("TextButton",fr)
-tb.Size=UDim2.new(1,-20,0,32)
-tb.Position=UDim2.new(0,10,0,32)
-tb.BackgroundColor3=Color3.fromRGB(65,165,95)
-tb.Text="Enabled"
-tb.TextColor3=Color3.new(1,1,1)
-tb.Font=Enum.Font.GothamBold
-tb.TextSize=13
-Instance.new("UICorner",tb).CornerRadius=UDim.new(0,6)
-
-local sb=Instance.new("TextButton",fr)
-sb.Size=UDim2.new(1,-20,0,28)
-sb.Position=UDim2.new(0,10,0,70)
-sb.BackgroundColor3=Color3.fromRGB(50,52,64)
-sb.Text="Switch Track"
-sb.TextColor3=Color3.fromRGB(220,220,230)
-sb.Font=Enum.Font.GothamBold
-sb.TextSize=12
-Instance.new("UICorner",sb).CornerRadius=UDim.new(0,6)
+cb.TextSize=14
+Instance.new("UICorner",cb).CornerRadius=UDim.new(0,6)
 
 local min=false
 mb.MouseButton1Click:Connect(function()
 	min=not min
-	fr.Size=min and UDim2.new(0,200,0,28) or UDim2.new(0,200,0,108)
+	local targetSize = min and UDim2.new(0,138,0,34) or UDim2.new(0,220,0,42)
+	swBg.Visible = not min
+	TS:Create(fr,TweenInfo.new(0.2,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Size=targetSize}):Play()
 	mb.Text=min and "+" or "-"
 end)
 
 local cm = nil
-local currentIndex = 1
 local currentTrack = TRACKS[1]
 
-local function applyTrack(index)
-	currentIndex = index
-	currentTrack = TRACKS[index]
+local function pickRandomTrack()
+	currentTrack = TRACKS[math.random(1, #TRACKS)]
 	if cm then
 		cm:Stop()
 		cm:Destroy()
@@ -101,19 +110,9 @@ local function applyTrack(index)
 	s.Looped = true
 	s.Parent = SS
 	cm = s
-	tl.Text = "Lobby Music (#" .. index .. ")"
-end
-
-local function pickRandomTrack()
-	applyTrack(math.random(1, #TRACKS))
 end
 
 pickRandomTrack()
-
-sb.MouseButton1Click:Connect(function()
-	local nextIdx = (currentIndex % #TRACKS) + 1
-	applyTrack(nextIdx)
-end)
 
 local lobbyIds,mapIds={},{}
 if gm.SoundId~="" then lobbyIds[gm.SoundId]=true end
@@ -124,10 +123,14 @@ local defVol=gm.Volume>0 and gm.Volume or 0.5
 local on=true
 local wasInLobby=false
 
-tb.MouseButton1Click:Connect(function()
+swBg.MouseButton1Click:Connect(function()
 	on=not on
-	tb.Text=on and "Enabled" or "Disabled"
-	tb.BackgroundColor3=on and Color3.fromRGB(65,165,95) or Color3.fromRGB(175,65,65)
+	local knobPos = on and UDim2.new(1,-17,0.5,-7) or UDim2.new(0,3,0.5,-7)
+	local bgCol = on and Color3.fromRGB(58,150,245) or Color3.fromRGB(48,50,60)
+	local dotCol = on and Color3.fromRGB(65,185,115) or Color3.fromRGB(130,135,150)
+	TS:Create(swKnob,TweenInfo.new(0.18,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Position=knobPos}):Play()
+	TS:Create(swBg,TweenInfo.new(0.18),{BackgroundColor3=bgCol}):Play()
+	TS:Create(dot,TweenInfo.new(0.18),{BackgroundColor3=dotCol}):Play()
 	if not on then
 		if cm then cm:Stop() end
 		if gm then gm.Volume=defVol end
