@@ -1,5 +1,5 @@
 local TRACKS = {
-	{id = "rbxassetid://82968653570207", vol = 0.5, spd = 0.1},
+	{id = "rbxassetid://82968653570207", vol = 0.75, spd = 0.1},
 	{id = "rbxassetid://3195446836", vol = 0.75, spd = 1},
 	{id = "rbxassetid://125217560185512", vol = 0.75, spd = 1}
 }
