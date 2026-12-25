@@ -17,7 +17,7 @@ sg.Name="BearLM"
 sg.ResetOnSpawn=false
 
 local fr=Instance.new("Frame",sg)
-fr.Size=UDim2.new(0,200,0,75)
+fr.Size=UDim2.new(0,200,0,108)
 fr.Position=UDim2.new(0.5,-100,0.15,0)
 fr.BackgroundColor3=Color3.fromRGB(28,28,34)
 fr.BorderSizePixel=0
@@ -55,7 +55,7 @@ cb.Font=Enum.Font.GothamBold
 cb.TextSize=13
 
 local tb=Instance.new("TextButton",fr)
-tb.Size=UDim2.new(1,-20,0,34)
+tb.Size=UDim2.new(1,-20,0,32)
 tb.Position=UDim2.new(0,10,0,32)
 tb.BackgroundColor3=Color3.fromRGB(65,165,95)
 tb.Text="Enabled"
@@ -64,25 +64,56 @@ tb.Font=Enum.Font.GothamBold
 tb.TextSize=13
 Instance.new("UICorner",tb).CornerRadius=UDim.new(0,6)
 
+local sb=Instance.new("TextButton",fr)
+sb.Size=UDim2.new(1,-20,0,28)
+sb.Position=UDim2.new(0,10,0,70)
+sb.BackgroundColor3=Color3.fromRGB(50,52,64)
+sb.Text="Switch Track"
+sb.TextColor3=Color3.fromRGB(220,220,230)
+sb.Font=Enum.Font.GothamBold
+sb.TextSize=12
+Instance.new("UICorner",sb).CornerRadius=UDim.new(0,6)
+
 local min=false
 mb.MouseButton1Click:Connect(function()
 	min=not min
-	fr.Size=min and UDim2.new(0,200,0,28) or UDim2.new(0,200,0,75)
+	fr.Size=min and UDim2.new(0,200,0,28) or UDim2.new(0,200,0,108)
 	mb.Text=min and "+" or "-"
 end)
 
-local cm=Instance.new("Sound",SS)
-cm.Name="DeltaLM"
-cm.Looped=true
+local cm = nil
+local currentIndex = 1
+local currentTrack = TRACKS[1]
+
+local function applyTrack(index)
+	currentIndex = index
+	currentTrack = TRACKS[index]
+	if cm then
+		cm:Stop()
+		cm:Destroy()
+		cm = nil
+	end
+	local s = Instance.new("Sound")
+	s.Name = "DeltaLM"
+	s.SoundId = currentTrack.id
+	s.Volume = currentTrack.vol
+	s.PlaybackSpeed = currentTrack.spd
+	s.Looped = true
+	s.Parent = SS
+	cm = s
+	tl.Text = "Lobby Music (#" .. index .. ")"
+end
 
 local function pickRandomTrack()
-	local t = TRACKS[math.random(1, #TRACKS)]
-	cm.SoundId = t.id
-	cm.Volume = t.vol
-	cm.PlaybackSpeed = t.spd
+	applyTrack(math.random(1, #TRACKS))
 end
 
 pickRandomTrack()
+
+sb.MouseButton1Click:Connect(function()
+	local nextIdx = (currentIndex % #TRACKS) + 1
+	applyTrack(nextIdx)
+end)
 
 local lobbyIds,mapIds={},{}
 if gm.SoundId~="" then lobbyIds[gm.SoundId]=true end
@@ -98,7 +129,7 @@ tb.MouseButton1Click:Connect(function()
 	tb.Text=on and "Enabled" or "Disabled"
 	tb.BackgroundColor3=on and Color3.fromRGB(65,165,95) or Color3.fromRGB(175,65,65)
 	if not on then
-		cm:Stop()
+		if cm then cm:Stop() end
 		if gm then gm.Volume=defVol end
 	else
 		pickRandomTrack()
@@ -136,9 +167,13 @@ local conn=RS.Heartbeat:Connect(function()
 			if gm.Volume>0 then defVol=gm.Volume end
 			gm.Volume=0
 		end
-		if not cm.Playing then cm:Play() end
+		if cm then
+			if cm.Volume ~= currentTrack.vol then cm.Volume = currentTrack.vol end
+			if cm.PlaybackSpeed ~= currentTrack.spd then cm.PlaybackSpeed = currentTrack.spd end
+			if not cm.Playing then cm:Play() end
+		end
 	else
-		if cm.Playing then cm:Stop() end
+		if cm and cm.Playing then cm:Stop() end
 		if gm.Volume==0 then gm.Volume=defVol end
 	end
 	wasInLobby = active
@@ -147,7 +182,7 @@ end)
 cb.MouseButton1Click:Connect(function()
 	on=false
 	conn:Disconnect()
-	cm:Destroy()
+	if cm then cm:Destroy() end
 	if gm then gm.Volume=defVol end
 	sg:Destroy()
 end)
