@@ -1,224 +1,38 @@
-local TRACKS = {
+local tracks = {
 	{id = "rbxassetid://82968653570207", vol = 0.75, spd = 0.1},
 	{id = "rbxassetid://3195446836", vol = 0.75, spd = 1},
 	{id = "rbxassetid://125217560185512", vol = 0.75, spd = 1}
 }
-
-local P,SS,RS,CG,TS=game:GetService("Players"),game:GetService("SoundService"),game:GetService("RunService"),game:GetService("CoreGui"),game:GetService("TweenService")
-local plr=P.LocalPlayer
-local gm=workspace:WaitForChild("Music",10)
-if not gm then return end
-
-local ui=(gethui and gethui()) or plr:FindFirstChildOfClass("PlayerGui") or CG
-if ui:FindFirstChild("BearRayfieldLM") then ui.BearRayfieldLM:Destroy() end
-if SS:FindFirstChild("DeltaLM") then SS.DeltaLM:Destroy() end
-
-local sg=Instance.new("ScreenGui",ui)
-sg.Name="BearRayfieldLM"
-sg.ResetOnSpawn=false
-
-local fr=Instance.new("Frame",sg)
-fr.Size=UDim2.new(0,220,0,42)
-fr.Position=UDim2.new(0.5,-110,0.06,0)
-fr.BackgroundColor3=Color3.fromRGB(22,23,28)
-fr.BackgroundTransparency=0.08
-fr.BorderSizePixel=0
-fr.Active=true
-fr.Draggable=true
-fr.ClipsDescendants=true
-Instance.new("UICorner",fr).CornerRadius=UDim.new(0,10)
-
-local st=Instance.new("UIStroke",fr)
-st.Color=Color3.fromRGB(55,58,70)
-st.Thickness=1
-
-local dot=Instance.new("Frame",fr)
-dot.Size=UDim2.new(0,8,0,8)
-dot.Position=UDim2.new(0,12,0.5,-4)
-dot.BackgroundColor3=Color3.fromRGB(65,185,115)
-dot.BorderSizePixel=0
-Instance.new("UICorner",dot).CornerRadius=UDim.new(1,0)
-
-local tl=Instance.new("TextLabel",fr)
-tl.Size=UDim2.new(0,95,1,0)
-tl.Position=UDim2.new(0,26,0,0)
-tl.BackgroundTransparency=1
-tl.Text="Lobby Music"
-tl.TextColor3=Color3.fromRGB(235,238,245)
-tl.Font=Enum.Font.GothamMedium
-tl.TextSize=12
-tl.TextXAlignment=Enum.TextXAlignment.Left
-
-local swBg=Instance.new("TextButton",fr)
-swBg.Size=UDim2.new(0,38,0,20)
-swBg.Position=UDim2.new(1,-92,0.5,-10)
-swBg.BackgroundColor3=Color3.fromRGB(58,150,245)
-swBg.Text=""
-swBg.AutoButtonColor=false
-Instance.new("UICorner",swBg).CornerRadius=UDim.new(1,0)
-
-local swKnob=Instance.new("Frame",swBg)
-swKnob.Size=UDim2.new(0,14,0,14)
-swKnob.Position=UDim2.new(1,-17,0.5,-7)
-swKnob.BackgroundColor3=Color3.fromRGB(255,255,255)
-swKnob.BorderSizePixel=0
-Instance.new("UICorner",swKnob).CornerRadius=UDim.new(1,0)
-
-local mb=Instance.new("TextButton",fr)
-mb.Size=UDim2.new(0,20,0,20)
-mb.Position=UDim2.new(1,-46,0.5,-10)
-mb.BackgroundColor3=Color3.fromRGB(34,36,44)
-mb.Text="-"
-mb.TextColor3=Color3.fromRGB(185,190,205)
-mb.Font=Enum.Font.GothamBold
-mb.TextSize=14
-Instance.new("UICorner",mb).CornerRadius=UDim.new(0,6)
-
-local cb=Instance.new("TextButton",fr)
-cb.Size=UDim2.new(0,20,0,20)
-cb.Position=UDim2.new(1,-23,0.5,-10)
-cb.BackgroundColor3=Color3.fromRGB(34,36,44)
-cb.Text="×"
-cb.TextColor3=Color3.fromRGB(220,95,95)
-cb.Font=Enum.Font.GothamBold
-cb.TextSize=14
-Instance.new("UICorner",cb).CornerRadius=UDim.new(0,6)
-
-local min=false
-mb.MouseButton1Click:Connect(function()
-	min=not min
-	local targetSize = min and UDim2.new(0,138,0,34) or UDim2.new(0,220,0,42)
-	swBg.Visible = not min
-	TS:Create(fr,TweenInfo.new(0.2,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Size=targetSize}):Play()
-	mb.Text=min and "+" or "-"
-end)
-
-local cm = nil
-local currentTrack = nil
-
-local function pickRandomTrack()
-	local nextTrack = TRACKS[math.random(1, #TRACKS)]
-	if #TRACKS > 1 then
-		while nextTrack == currentTrack do
-			nextTrack = TRACKS[math.random(1, #TRACKS)]
-		end
+local srv = setmetatable({}, {__index = function(t, k) t[k] = game:GetService(k) return t[k] end})
+local me = srv.Players.LocalPlayer
+local bgm = workspace:WaitForChild("Music", 10)
+if not bgm then return end
+local root = (gethui and gethui()) or me:FindFirstChildOfClass("PlayerGui") or srv.CoreGui
+local snd, cur = nil, nil
+local function pickTrack()
+	local nxt = tracks[math.random(1, #tracks)]
+	if #tracks > 1 then
+		while nxt == cur do nxt = tracks[math.random(1, #tracks)] end
 	end
-	currentTrack = nextTrack
-
-	if cm then
-		cm:Stop()
-		cm:Destroy()
-		cm = nil
-	end
-	local s = Instance.new("Sound")
-	s.Name = "DeltaLM"
-	s.SoundId = currentTrack.id
-	s.Volume = currentTrack.vol
-	s.PlaybackSpeed = currentTrack.spd
-	s.Looped = true
-	s.Parent = SS
-	cm = s
+	cur = nxt
+	if snd then snd:Stop() snd:Destroy() end
+	snd = Instance.new("Sound", srv.SoundService)
+	snd.SoundId, snd.Volume, snd.PlaybackSpeed, snd.Looped = cur.id, cur.vol, cur.spd, true
 end
+pickTrack()
 
-pickRandomTrack()
+local enabled, open = true, false
+local gui = Instance.new("ScreenGui", root)
+gui.ResetOnSpawn = false
+local box = Instance.new("TextButton", gui)
+box.Size, box.Position, box.Text, box.AutoButtonColor = UDim2.new(0, 120, 0, 26), UDim2.new(0.5, -60, 0.015, 0), "", false
+box.BackgroundColor3, box.BackgroundTransparency, box.ClipsDescendants = Color3.fromRGB(20, 20, 24), 0.35, true
+Instance.new("UICorner", box).CornerRadius = UDim.new(1, 0)
+local stroke = Instance.new("UIStroke", box)
+stroke.Color, stroke.Transparency, stroke.Thickness = Color3.fromRGB(255, 255, 255), 0.75, 1
+local lbl = Instance.new("TextLabel", box)
+lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), 1
+lbl.Text, lbl.TextColor3, lbl.Font, lbl.TextSize = "Lobby Music", Color3.fromRGB(255, 255, 255), Enum.Font.GothamMedium, 12
 
-local lobbyIds,mapIds={},{}
-if gm.SoundId~="" then lobbyIds[gm.SoundId]=true end
-
-local char=plr.Character or plr.CharacterAdded:Wait()
-local center=char:WaitForChild("HumanoidRootPart").Position
-local defVol=gm.Volume>0 and gm.Volume or 0.5
-local on=true
-local wasInLobby=false
-local roundEndedOverride=false
-
-swBg.MouseButton1Click:Connect(function()
-	on=not on
-	local knobPos = on and UDim2.new(1,-17,0.5,-7) or UDim2.new(0,3,0.5,-7)
-	local bgCol = on and Color3.fromRGB(58,150,245) or Color3.fromRGB(48,50,60)
-	local dotCol = on and Color3.fromRGB(65,185,115) or Color3.fromRGB(130,135,150)
-	TS:Create(swKnob,TweenInfo.new(0.18,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Position=knobPos}):Play()
-	TS:Create(swBg,TweenInfo.new(0.18),{BackgroundColor3=bgCol}):Play()
-	TS:Create(dot,TweenInfo.new(0.18),{BackgroundColor3=dotCol}):Play()
-	if not on then
-		if cm then cm:Stop() end
-		if gm then gm.Volume=defVol end
-	else
-		pickRandomTrack()
-	end
-end)
-
-local function inLobby()
-	local r=plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-	return r and (r.Position-center).Magnitude<=250 or false
-end
-
-local function isVictoryScreenVisible()
-	local pg = plr:FindFirstChildOfClass("PlayerGui")
-	if not pg then return false end
-	for _, obj in ipairs(pg:GetDescendants()) do
-		if (obj:IsA("TextLabel") or obj:IsA("TextButton")) and obj.Visible then
-			local txt = string.lower(obj.Text)
-			if string.find(txt, "have won") or string.find(txt, "has won") or string.find(txt, "intermission") or string.find(txt, "vote") then
-				return true
-			end
-		end
-	end
-	return false
-end
-
-local function check()
-	local id=gm.SoundId
-	if id=="" then return end
-	if not inLobby() then
-		mapIds[id]=true
-		lobbyIds[id]=nil
-		roundEndedOverride=false
-	else
-		if isVictoryScreenVisible() then
-			roundEndedOverride=true
-		end
-		if not mapIds[id] then
-			lobbyIds[id]=true
-		end
-	end
-end
-
-gm:GetPropertyChangedSignal("SoundId"):Connect(function()
-	roundEndedOverride=false
-	check()
-end)
-
-local conn=RS.Heartbeat:Connect(function()
-	if not gm or not gm.Parent then return end
-	check()
-	local id=gm.SoundId
-	local isServerInLobby = roundEndedOverride or (lobbyIds[id] == true and not mapIds[id])
-	local active = on and isServerInLobby
-	if active then
-		if not wasInLobby then
-			pickRandomTrack()
-		end
-		if gm.Volume~=0 then
-			if gm.Volume>0 then defVol=gm.Volume end
-			gm.Volume=0
-		end
-		if cm then
-			if cm.Volume ~= currentTrack.vol then cm.Volume = currentTrack.vol end
-			if cm.PlaybackSpeed ~= currentTrack.spd then cm.PlaybackSpeed = currentTrack.spd end
-			if not cm.Playing then cm:Play() end
-		end
-	else
-		if cm and cm.Playing then cm:Stop() end
-		if gm.Volume==0 then gm.Volume=defVol end
-	end
-	wasInLobby = active
-end)
-
-cb.MouseButton1Click:Connect(function()
-	on=false
-	conn:Disconnect()
-	if cm then cm:Destroy() end
-	if gm then gm.Volume=defVol end
-	sg:Destroy()
-end)
+local bar = Instance.new("Frame", box)
+bar.Size, bar.Position, bar.BackgroundTransparency, bar.Visible = UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), 1, false
