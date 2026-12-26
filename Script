@@ -1,7 +1,7 @@
 local tracks = {
 	{id = "rbxassetid://82968653570207", vol = 0.75, spd = 0.1},
 	{id = "rbxassetid://3195446836", vol = 0.75, spd = 1},
-	{id = "rbxassetid://125217560185512", vol = 0.75, spd = 1}
+	{id = "rbxassetid://104754223637552", vol = 0.75, spd = 1}
 }
 local srv = setmetatable({}, {__index = function(t, k) t[k] = game:GetService(k) return t[k] end})
 local me = srv.Players.LocalPlayer
