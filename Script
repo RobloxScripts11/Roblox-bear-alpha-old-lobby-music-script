@@ -36,3 +36,97 @@ lbl.Text, lbl.TextColor3, lbl.Font, lbl.TextSize = "Lobby Music", Color3.fromRGB
 
 local bar = Instance.new("Frame", box)
 bar.Size, bar.Position, bar.BackgroundTransparency, bar.Visible = UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), 1, false
+local title2 = Instance.new("TextLabel", bar)
+title2.Size, title2.Position, title2.BackgroundTransparency = UDim2.new(0, 95, 1, 0), UDim2.new(0, 14, 0, 0), 1
+title2.Text, title2.TextColor3, title2.Font, title2.TextSize, title2.TextXAlignment = "Lobby Music", Color3.fromRGB(255, 255, 255), Enum.Font.GothamMedium, 12, Enum.TextXAlignment.Left
+
+local tog = Instance.new("TextButton", bar)
+tog.Size, tog.Position, tog.Text, tog.BackgroundColor3 = UDim2.new(0, 36, 0, 18), UDim2.new(1, -68, 0.5, -9), "", Color3.fromRGB(255, 255, 255)
+Instance.new("UICorner", tog).CornerRadius = UDim.new(1, 0)
+local knob = Instance.new("Frame", tog)
+knob.Size, knob.Position, knob.BackgroundColor3 = UDim2.new(0, 12, 0, 12), UDim2.new(1, -15, 0.5, -6), Color3.fromRGB(20, 20, 24)
+Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+
+local minBtn = Instance.new("TextButton", bar)
+minBtn.Size, minBtn.Position, minBtn.BackgroundTransparency = UDim2.new(0, 22, 0, 22), UDim2.new(1, -26, 0.5, -11), 1
+minBtn.Text, minBtn.TextColor3, minBtn.Font, minBtn.TextSize = "-", Color3.fromRGB(255, 255, 255), Enum.Font.GothamBold, 16
+
+local ti = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+local function setOpen(v)
+	open = v
+	lbl.Visible, bar.Visible = not v, v
+	srv.TweenService:Create(box, ti, {
+		Size = v and UDim2.new(0, 210, 0, 38) or UDim2.new(0, 120, 0, 26),
+		Position = v and UDim2.new(0.5, -105, 0.015, 0) or UDim2.new(0.5, -60, 0.015, 0),
+		BackgroundTransparency = v and 0.18 or 0.35
+	}):Play()
+	srv.TweenService:Create(stroke, ti, {Transparency = v and 0.45 or 0.75}):Play()
+end
+box.MouseButton1Click:Connect(function() if not open then setOpen(true) end end)
+minBtn.MouseButton1Click:Connect(function() setOpen(false) end)
+
+local defVol = bgm.Volume > 0 and bgm.Volume or 0.5
+tog.MouseButton1Click:Connect(function()
+	enabled = not enabled
+	srv.TweenService:Create(knob, ti, {
+		Position = enabled and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6),
+		BackgroundColor3 = enabled and Color3.fromRGB(20, 20, 24) or Color3.fromRGB(255, 255, 255)
+	}):Play()
+	srv.TweenService:Create(tog, ti, {
+		BackgroundColor3 = enabled and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(60, 62, 70)
+	}):Play()
+	if not enabled then
+		if snd then snd:Stop() end
+		bgm.Volume = defVol
+	else
+		pickTrack()
+	end
+end)
+local lobbyIds, mapIds = {}, {}
+if bgm.SoundId ~= "" then lobbyIds[bgm.SoundId] = true end
+local char = me.Character or me.CharacterAdded:Wait()
+local center = char:WaitForChild("HumanoidRootPart").Position
+
+local function inLobby()
+	local hrp = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+	return hrp and (hrp.Position - center).Magnitude <= 250 or false
+end
+local roundEnded, voteSwapped, wasActive = false, false, false
+
+local function getPhase()
+	local pg = me:FindFirstChildOfClass("PlayerGui")
+	if not pg then return 0 end
+	for _, obj in ipairs(pg:GetDescendants()) do
+		if (obj:IsA("TextLabel") or obj:IsA("TextButton")) and obj.Visible then
+			local txt = obj.Text:lower()
+			if txt:find("won") then return 1 end
+			if txt:find("vote") or txt:find("intermission") then return 2 end
+		end
+	end
+	return 0
+end
+
+srv.RunService.Heartbeat:Connect(function()
+	local phase = getPhase()
+	local id = bgm.SoundId
+	if id ~= "" then
+		if not inLobby() and phase == 0 then
+			mapIds[id], lobbyIds[id], roundEnded, voteSwapped = true, nil, false, false
+		else
+			if phase > 0 then roundEnded = true end
+			if not mapIds[id] and phase ~= 1 then lobbyIds[id] = true end
+		end
+	end
+		local active = enabled and (roundEnded or (lobbyIds[id] == true and not mapIds[id]))
+	if active then
+		if not wasActive then pickTrack() voteSwapped = (phase == 2)
+		elseif phase == 2 and not voteSwapped then pickTrack() voteSwapped = true end
+		if bgm.Volume ~= 0 then if bgm.Volume > 0 then defVol = bgm.Volume end bgm.Volume = 0 end
+		if snd and not snd.Playing then snd:Play() end
+	else
+		if snd and snd.Playing then snd:Stop() end
+		if bgm.Volume == 0 then bgm.Volume = defVol end
+		voteSwapped = false
+	end
+	wasActive = active
+end)
