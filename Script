@@ -2,12 +2,9 @@
 local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
 local CoreGui = game:GetService("CoreGui")
-
 local LocalPlayer = Players.LocalPlayer
 
--- ==========================================
 -- 1. ALL 8 SONGS FROM YOUR DELTA/WORKSPACE
--- ==========================================
 local PLAYLIST_FILES = {
     "EnteringGraciously.mp3",
     "HipHop.mp3",
@@ -25,11 +22,8 @@ local CONFIG = {
     Shuffle = true
 }
 
--- ==========================================
 -- 2. LOAD ALL 8 ASSETS FROM DELTA WORKSPACE
--- ==========================================
 local LoadedAssets = {}
-
 if getcustomasset then
     for _, fileName in ipairs(PLAYLIST_FILES) do
         if not isfile or isfile(fileName) then
@@ -38,22 +32,16 @@ if getcustomasset then
             end)
             if ok and assetId then
                 table.insert(LoadedAssets, { Name = fileName, Id = assetId })
-            else
-                warn("[AudioSwap] Failed to load: " .. fileName)
             end
-        else
-            warn("[AudioSwap] File missing in Delta/Workspace: " .. fileName)
         end
     end
 end
 
--- ==========================================
 -- 3. 2D SOUND & GAME-MATCHED AMBIENT REVERB
--- ==========================================
 local Enabled = true
-local IsMutedForRound = false
+local InRound = false
 local CurrentIndex = 0
-local CurrentPhase = "LOBBY" -- "VICTORY", "VOTING", "LOBBY", "ROUND"
+local CurrentPhase = "LOBBY"
 
 local CustomSound = Instance.new("Sound")
 CustomSound.Name = "DeltaCustomLobbyMusic"
@@ -62,10 +50,8 @@ CustomSound.PlaybackSpeed = CONFIG.Pitch
 CustomSound.Looped = false
 CustomSound.Parent = SoundService
 
--- Clone exact reverb/soundgroup settings from the game's ambient/lobby audio
 local function syncGameAmbientReverb()
     local clonedReverb = false
-
     for _, obj in ipairs(SoundService:GetDescendants()) do
         if obj:IsA("ReverbSoundEffect") and obj.Parent ~= CustomSound then
             local copy = obj:Clone()
@@ -74,7 +60,6 @@ local function syncGameAmbientReverb()
             break
         end
     end
-
     if not clonedReverb then
         for _, obj in ipairs(workspace:GetDescendants()) do
             if obj:IsA("ReverbSoundEffect") and obj.Parent ~= CustomSound then
@@ -85,22 +70,15 @@ local function syncGameAmbientReverb()
             end
         end
     end
-
-    -- Fallback: match SoundService.AmbientReverb if no ReverbSoundEffect object exists
-    if not clonedReverb then
-        local amb = SoundService.AmbientReverb
-        if amb ~= Enum.ReverbType.NoReverb then
-            local fallbackReverb = Instance.new("ReverbSoundEffect")
-            fallbackReverb.DecayTime = 1.6
-            fallbackReverb.Density = 0.85
-            fallbackReverb.Diffusion = 0.85
-            fallbackReverb.DryLevel = 0
-            fallbackReverb.WetLevel = -7
-            fallbackReverb.Parent = CustomSound
-        end
+    if not clonedReverb and SoundService.AmbientReverb ~= Enum.ReverbType.NoReverb then
+        local fallbackReverb = Instance.new("ReverbSoundEffect")
+        fallbackReverb.DecayTime = 1.6
+        fallbackReverb.Density = 0.85
+        fallbackReverb.Diffusion = 0.85
+        fallbackReverb.DryLevel = 0
+        fallbackReverb.WetLevel = -7
+        fallbackReverb.Parent = CustomSound
     end
-
-    -- Match SoundGroup if BEAR uses one for music/ambient
     for _, sg in ipairs(SoundService:GetChildren()) do
         if sg:IsA("SoundGroup") and (sg.Name:lower():find("music") or sg.Name:lower():find("ambient")) then
             CustomSound.SoundGroup = sg
@@ -108,17 +86,13 @@ local function syncGameAmbientReverb()
         end
     end
 end
-
 syncGameAmbientReverb()
 
--- ==========================================
 -- 4. PLAYLIST & PHASE CONTROLLER
--- ==========================================
 local function pickNextIndex()
     local total = #LoadedAssets
     if total == 0 then return 0 end
     if total == 1 then return 1 end
-
     if CONFIG.Shuffle then
         local nextIdx = math.random(1, total)
         while nextIdx == CurrentIndex do
@@ -131,76 +105,62 @@ local function pickNextIndex()
 end
 
 local function playNewTrack()
-    if #LoadedAssets == 0 then return end
+    if not Enabled or InRound or #LoadedAssets == 0 then
+        CustomSound:Stop()
+        return
+    end
     CurrentIndex = pickNextIndex()
     local track = LoadedAssets[CurrentIndex]
     if not track then return end
-
     CustomSound:Stop()
     CustomSound.SoundId = track.Id
     CustomSound.TimePosition = 0
     CustomSound.PlaybackSpeed = CONFIG.Pitch
-    CustomSound.Volume = (Enabled and not IsMutedForRound) and CONFIG.Volume or 0
+    CustomSound.Volume = CONFIG.Volume
     CustomSound:Play()
 end
 
-local function setRoundMute(muted)
-    IsMutedForRound = muted
-    if not Enabled then
-        CustomSound.Volume = 0
-        return
-    end
-    CustomSound.Volume = muted and 0 or CONFIG.Volume
+local function stopForRound()
+    InRound = true
+    CustomSound:Stop()
 end
 
--- Advance to next song when current one finishes (unless muted in round)
 CustomSound.Ended:Connect(function()
-    if Enabled and not IsMutedForRound then
+    if Enabled and not InRound then
         playNewTrack()
     end
 end)
 
--- ==========================================
 -- 5. VICTORY -> VOTING -> INTERMISSION -> ROUND LOGIC
--- ==========================================
 local function handleStatusText(rawText)
     if not rawText or rawText == "" then return end
     local text = rawText:lower()
-
-    -- 1. Round Ends ("Bear has won!" or Survivors win message) -> Start new song
     if text:find("won") or text:find("victory") or text:find("survivor") or text:find("bear has") then
         if CurrentPhase ~= "VICTORY" then
             CurrentPhase = "VICTORY"
-            setRoundMute(false)
+            InRound = false
             playNewTrack()
         end
-
-    -- 2. Map Voting starts -> Switch to a new song
     elseif text:find("vot") then
         if CurrentPhase ~= "VOTING" then
             CurrentPhase = "VOTING"
-            setRoundMute(false)
+            InRound = false
             playNewTrack()
         end
-
-    -- 3. Intermission / Round Starting -> DO NOT change song, keep playing seamlessly
     elseif text:find("intermission") or text:find("starting") or text:find("get ready") or text:find("loading") then
         CurrentPhase = "LOBBY"
-        setRoundMute(false)
-        if not CustomSound.IsPlaying then
+        InRound = false
+        if Enabled and not CustomSound.IsPlaying then
             playNewTrack()
         end
-
-    -- 4. Active Round starts -> Mute custom music
     elseif text:find("survive") or text:find("hide") or text:find("escape") or text:find("in progress") or text:find("time left") then
         if CurrentPhase ~= "ROUND" then
             CurrentPhase = "ROUND"
-            setRoundMute(true)
+            stopForRound()
         end
     end
 end
 
--- Hook status banners in PlayerGui (for "Bear has won!", Voting, Intermission, Round Starting)
 local function hookGuiElement(obj)
     if obj:IsA("TextLabel") or obj:IsA("TextButton") then
         obj:GetPropertyChangedSignal("Text"):Connect(function()
@@ -220,7 +180,6 @@ if LocalPlayer then
     end
 end
 
--- Hook game sounds to mute default lobby/victory/vote music and sync round state
 local function isGameLobbyOrVoteSound(sound)
     if not sound:IsA("Sound") or sound == CustomSound then return false end
     local n = sound.Name:lower()
@@ -231,39 +190,33 @@ end
 
 local function handleGameSound(sound)
     if not isGameLobbyOrVoteSound(sound) then return end
-
     local function syncSound()
         if not Enabled then return end
         local n = sound.Name:lower()
-
         if sound.IsPlaying and sound.Volume > 0 then
-            -- Mute the original game track
             sound.Volume = 0
-
             if n:find("victory") or n:find("win") then
                 if CurrentPhase ~= "VICTORY" then
                     CurrentPhase = "VICTORY"
-                    setRoundMute(false)
+                    InRound = false
                     playNewTrack()
                 end
             elseif n:find("vote") then
                 if CurrentPhase ~= "VOTING" then
                     CurrentPhase = "VOTING"
-                    setRoundMute(false)
+                    InRound = false
                     playNewTrack()
                 end
             else
-                -- Intermission / Lobby sound: keep current track going without restarting
                 if CurrentPhase == "ROUND" then
                     CurrentPhase = "LOBBY"
-                    setRoundMute(false)
+                    InRound = false
                     if not CustomSound.IsPlaying then
                         playNewTrack()
                     end
                 end
             end
         elseif not sound.IsPlaying and CurrentPhase == "LOBBY" then
-            -- If lobby music stops and round music starts, mute for round
             task.defer(function()
                 local anyLobbyPlaying = false
                 for _, s in ipairs(workspace:GetDescendants()) do
@@ -274,12 +227,11 @@ local function handleGameSound(sound)
                 end
                 if not anyLobbyPlaying and CurrentPhase == "LOBBY" then
                     CurrentPhase = "ROUND"
-                    setRoundMute(true)
+                    stopForRound()
                 end
             end)
         end
     end
-
     sound:GetPropertyChangedSignal("Playing"):Connect(syncSound)
     sound:GetPropertyChangedSignal("Volume"):Connect(function()
         if Enabled and sound.Volume > 0 then
@@ -295,11 +247,59 @@ end
 for _, obj in ipairs(SoundService:GetDescendants()) do
     handleGameSound(obj)
 end
-
 workspace.DescendantAdded:Connect(handleGameSound)
 SoundService.DescendantAdded:Connect(handleGameSound)
 
--- Start initial lobby track
 playNewTrack()
 
--- ==========================================
+-- 6. TOP-RIGHT SQUARE "LB" TOGGLE BUTTON
+local GuiParent = (gethui and gethui())
+    or (LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui"))
+    or CoreGui
+
+local oldGui = GuiParent:FindFirstChild("DeltaLBGui")
+if oldGui then oldGui:Destroy() end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "DeltaLBGui"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.DisplayOrder = 999999
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = GuiParent
+
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "LBButton"
+ToggleBtn.Size = UDim2.new(0, 44, 0, 44)
+ToggleBtn.Position = UDim2.new(1, -60, 0, 46)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(35, 170, 95)
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.TextSize = 15
+ToggleBtn.Text = "LB"
+ToggleBtn.Visible = true
+ToggleBtn.ZIndex = 10
+ToggleBtn.Parent = ScreenGui
+
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 8)
+Corner.Parent = ToggleBtn
+
+local Stroke = Instance.new("UIStroke")
+Stroke.Color = Color3.fromRGB(255, 255, 255)
+Stroke.Thickness = 1.5
+Stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+Stroke.Parent = ToggleBtn
+
+ToggleBtn.MouseButton1Click:Connect(function()
+    Enabled = not Enabled
+    if Enabled then
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(35, 170, 95)
+        if not InRound and not CustomSound.IsPlaying then
+            playNewTrack()
+        end
+    else
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(170, 45, 45)
+        CustomSound:Stop()
+    end
+end)
